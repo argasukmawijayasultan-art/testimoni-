@@ -1,0 +1,902 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+    <title>STORAN RESULT GARZZ STORE</title>
+    <style>
+        :root {
+            --bg-main: #f3f6fa;
+            --bg-card: #ffffff;
+            --navy-dark: #0a2540;
+            --navy-mid: #103b66;
+            --blue-primary: #1a73e8;
+            --blue-hover: #1558b0;
+            --blue-soft: #e8f1fd;
+            --green-active: #10b981;
+            --red-danger: #ef4444;
+            --text-dark: #0f172a;
+            --text-muted: #64748b;
+            --border-light: #e2e8f0;
+            --shadow-card: 0 4px 12px rgba(10, 37, 64, 0.07);
+            --shadow-hover: 0 10px 24px rgba(10, 37, 64, 0.14);
+            --radius-md: 14px;
+            --radius-lg: 18px;
+            --radius-pill: 999px;
+            --transition: all 0.25s cubic-bezier(0.25, 0.8, 0.25, 1);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        html { scroll-behavior: smooth; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-main);
+            color: var(--text-dark);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow-x: hidden;
+        }
+
+        #page-loader {
+            position: fixed; inset: 0; background: #ffffff; z-index: 9999;
+            display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+            transition: opacity 0.3s ease, visibility 0.3s ease;
+        }
+        #page-loader.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+        .spinner {
+            width: 44px; height: 44px; border: 4px solid var(--blue-soft);
+            border-top-color: var(--blue-primary); border-radius: 50%; animation: spin 0.8s linear infinite;
+        }
+        .loader-text { font-size: 0.9rem; font-weight: 600; color: var(--navy-dark); letter-spacing: 0.5px; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        header {
+            background: linear-gradient(135deg, #07192f 0%, #0f355e 55%, #195da3 100%);
+            color: #ffffff; padding: 28px 16px 32px; text-align: center;
+            box-shadow: 0 4px 18px rgba(7, 25, 47, 0.22);
+        }
+        .header-inner { max-width: 960px; margin: 0 auto; }
+        .brand-badge {
+            display: inline-block; background: rgba(255, 255, 255, 0.14);
+            border: 1px solid rgba(255, 255, 255, 0.25); padding: 5px 14px;
+            border-radius: var(--radius-pill); font-size: 0.78rem; font-weight: 700;
+            letter-spacing: 1.5px; text-transform: uppercase; margin-bottom: 10px;
+        }
+        header h1 { font-size: clamp(1.35rem, 4.8vw, 2.15rem); font-weight: 800; letter-spacing: 0.6px; margin-bottom: 8px; }
+        header p.subtitle { font-size: clamp(0.8rem, 2.6vw, 0.96rem); color: #dbeafe; font-weight: 500; letter-spacing: 0.8px; text-transform: uppercase; }
+
+        .toolbar-wrapper { max-width: 960px; width: 100%; margin: -18px auto 18px; padding: 0 12px; position: relative; z-index: 10; }
+        .toolbar {
+            background: var(--bg-card); border-radius: var(--radius-lg); padding: 10px 12px;
+            display: flex; align-items: center; justify-content: space-between; gap: 8px;
+            box-shadow: var(--shadow-card); border: 1px solid var(--border-light); flex-wrap: wrap;
+        }
+        .sort-group { display: flex; gap: 8px; flex: 1; min-width: 190px; }
+        .admin-actions-group { display: flex; gap: 8px; align-items: center; }
+
+        .btn {
+            border: none; outline: none; cursor: pointer; font-family: inherit; font-weight: 700;
+            font-size: 0.84rem; padding: 10px 16px; border-radius: var(--radius-pill);
+            display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+            transition: var(--transition); white-space: nowrap;
+        }
+        .btn:active { transform: scale(0.96); }
+        .btn-sort { flex: 1; background: #eef2f6; color: var(--text-muted); }
+        .btn-sort.active { background: linear-gradient(135deg, var(--blue-primary), #0ea5e9); color: #ffffff; box-shadow: 0 4px 12px rgba(26, 115, 232, 0.32); }
+        .btn-admin { background: var(--navy-dark); color: #ffffff; padding: 10px 18px; }
+        .btn-logout { background: #fee2e2; color: var(--red-danger); padding: 10px 14px; display: none; }
+        body.admin-logged-in .btn-logout { display: inline-flex; }
+        body.admin-logged-in .btn-admin { background: var(--green-active); }
+
+        .stats-bar {
+            max-width: 960px; width: 100%; margin: 0 auto 14px; padding: 0 14px;
+            display: flex; justify-content: space-between; align-items: center;
+            font-size: 0.82rem; color: var(--text-muted); font-weight: 600; gap: 8px; flex-wrap: wrap;
+        }
+        .stats-right { display: flex; align-items: center; gap: 8px; }
+        .admin-badge { display: none; background: #d1fae5; color: #065f46; padding: 4px 10px; border-radius: var(--radius-pill); font-size: 0.74rem; font-weight: 800; }
+        body.admin-logged-in .admin-badge { display: inline-block; }
+        .stats-count { background: var(--blue-soft); color: var(--blue-primary); padding: 4px 10px; border-radius: var(--radius-pill); font-weight: 700; }
+
+        main { flex: 1; max-width: 960px; width: 100%; margin: 0 auto; padding: 0 12px 48px; }
+        .gallery-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: start; }
+        @media (min-width: 640px) { .gallery-grid { gap: 18px; } main { padding: 0 16px 56px; } .toolbar-wrapper { padding: 0 16px; } }
+
+        .storan-card {
+            background: var(--bg-card); border-radius: var(--radius-md); overflow: hidden;
+            box-shadow: var(--shadow-card); border: 1px solid var(--border-light);
+            display: flex; flex-direction: column; transition: transform 0.25s ease, box-shadow 0.25s ease, opacity 0.45s ease;
+            opacity: 0; transform: translateY(18px);
+        }
+        .storan-card.visible { opacity: 1; transform: translateY(0); }
+        .storan-card:hover { transform: translateY(-4px); box-shadow: var(--shadow-hover); }
+        .card-img-wrap { width: 100%; background: #f8fafc; display: flex; align-items: center; justify-content: center; cursor: zoom-in; overflow: hidden; border-bottom: 1px solid var(--border-light); position: relative; }
+        .card-img-wrap img { width: 100%; height: auto; max-height: 460px; object-fit: contain; display: block; }
+        .zoom-hint { position: absolute; right: 8px; bottom: 8px; background: rgba(10, 37, 64, 0.72); color: #fff; font-size: 0.7rem; font-weight: 600; padding: 3px 8px; border-radius: var(--radius-pill); }
+        .card-body { padding: 10px 11px 12px; display: flex; flex-direction: column; gap: 5px; }
+        .card-title { font-size: 0.88rem; font-weight: 700; color: var(--navy-dark); line-height: 1.35; word-break: break-word; }
+        .card-date { font-size: 0.74rem; color: var(--text-muted); }
+        .card-admin-actions { display: none; gap: 6px; margin-top: 6px; padding-top: 8px; border-top: 1px dashed var(--border-light); }
+        body.admin-logged-in .card-admin-actions { display: flex; }
+        .btn-mini { flex: 1; font-size: 0.72rem; padding: 6px 8px; border-radius: 8px; border: none; cursor: pointer; font-weight: 700; }
+        .btn-edit { background: var(--blue-soft); color: var(--blue-primary); }
+        .btn-delete { background: #fee2e2; color: var(--red-danger); }
+
+        .empty-state { text-align: center; padding: 56px 20px; background: var(--bg-card); border-radius: var(--radius-lg); border: 2px dashed #cbd5e1; color: var(--text-muted); }
+        .empty-icon { font-size: 3rem; margin-bottom: 12px; display: block; }
+        .empty-state h3 { color: var(--navy-dark); font-size: 1.1rem; margin-bottom: 6px; }
+        .empty-state p { font-size: 0.88rem; max-width: 360px; margin: 0 auto 18px; line-height: 1.5; }
+
+        .lightbox { position: fixed; inset: 0; background: rgba(5, 15, 28, 0.94); z-index: 2000; display: none; flex-direction: column; align-items: center; justify-content: center; padding: 12px; }
+        .lightbox.active { display: flex; }
+        .lb-topbar { position: absolute; top: 0; left: 0; right: 0; padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; z-index: 2005; }
+        .lb-counter { color: #e2e8f0; font-size: 0.85rem; font-weight: 700; }
+        .lb-controls { display: flex; gap: 8px; }
+        .lb-btn { background: rgba(255, 255, 255, 0.16); color: #fff; border: 1px solid rgba(255, 255, 255, 0.25); width: 38px; height: 38px; border-radius: 50%; font-size: 1.1rem; font-weight: 700; cursor: pointer; }
+        .lb-btn-close { background: rgba(239, 68, 68, 0.85); border-color: transparent; }
+        .lb-stage { width: 100%; max-width: 96vw; height: 74vh; display: flex; align-items: center; justify-content: center; overflow: auto; }
+        .lb-stage img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 8px; transition: transform 0.2s ease; }
+        .lb-nav { position: absolute; top: 50%; transform: translateY(-50%); background: rgba(255, 255, 255, 0.18); color: #fff; border: none; width: 44px; height: 44px; border-radius: 50%; font-size: 1.4rem; cursor: pointer; z-index: 2006; }
+        .lb-prev { left: 10px; } .lb-next { right: 10px; }
+        .lb-caption { position: absolute; bottom: 0; left: 0; right: 0; padding: 14px 16px 18px; text-align: center; color: #fff; background: linear-gradient(to top, rgba(0, 0, 0, 0.78), transparent); }
+
+        .modal-backdrop { position: fixed; inset: 0; background: rgba(7, 25, 47, 0.62); z-index: 1500; display: none; align-items: center; justify-content: center; padding: 14px; }
+        .modal-backdrop.active { display: flex; }
+        .modal-box { background: var(--bg-card); width: 100%; max-width: 520px; max-height: 90vh; border-radius: var(--radius-lg); overflow: hidden; display: flex; flex-direction: column; }
+        .modal-header { background: linear-gradient(135deg, var(--navy-dark), var(--navy-mid)); color: #fff; padding: 15px 18px; display: flex; justify-content: space-between; align-items: center; }
+        .modal-header h3 { font-size: 1.05rem; font-weight: 700; }
+        .modal-close { background: rgba(255, 255, 255, 0.16); color: #fff; border: none; width: 32px; height: 32px; border-radius: 50%; font-size: 1.1rem; cursor: pointer; }
+        .modal-body { padding: 18px; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; }
+        .form-group { display: flex; flex-direction: column; gap: 6px; }
+        .form-group label { font-size: 0.84rem; font-weight: 700; color: var(--navy-dark); }
+        .form-control { width: 100%; padding: 11px 12px; border: 1.5px solid var(--border-light); border-radius: 10px; font-family: inherit; font-size: 0.92rem; }
+        .file-upload-label { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 20px 14px; border: 2px dashed #93c5fd; background: var(--blue-soft); border-radius: 12px; color: var(--blue-primary); font-weight: 700; font-size: 0.88rem; cursor: pointer; text-align: center; }
+        .file-upload-label input[type="file"] { display: none; }
+        .preview-box { display: none; background: #f8fafc; border: 1px solid var(--border-light); border-radius: 12px; padding: 10px; text-align: center; }
+        .preview-box.has-img { display: block; }
+        .preview-box img { max-width: 100%; max-height: 240px; object-fit: contain; border-radius: 8px; }
+        .preview-note { font-size: 0.75rem; color: var(--text-muted); margin-top: 6px; }
+        .btn-primary { background: linear-gradient(135deg, var(--blue-primary), #0284c7); color: #fff; padding: 12px 18px; width: 100%; font-size: 0.92rem; }
+        .btn-secondary { background: #e2e8f0; color: var(--text-dark); padding: 10px 16px; }
+
+        .security-card { background: #f8fafc; border: 1px solid var(--border-light); border-radius: 12px; padding: 12px; margin-top: 6px; }
+        .security-card summary { font-size: 0.84rem; font-weight: 700; color: var(--navy-dark); cursor: pointer; }
+        .pin-status-text { font-size: 0.75rem; color: var(--text-muted); margin-top: 6px; }
+
+        .admin-list-section { margin-top: 8px; padding-top: 14px; border-top: 1px solid var(--border-light); }
+        .admin-list-title { font-size: 0.86rem; font-weight: 700; color: var(--navy-dark); margin-bottom: 10px; }
+        .admin-item-row { display: flex; align-items: center; gap: 10px; padding: 8px; background: #f8fafc; border: 1px solid var(--border-light); border-radius: 10px; margin-bottom: 8px; }
+        .admin-item-thumb { width: 48px; height: 48px; object-fit: cover; border-radius: 6px; flex-shrink: 0; }
+        .admin-item-info { flex: 1; min-width: 0; }
+        .admin-item-info .name { font-size: 0.82rem; font-weight: 700; color: var(--navy-dark); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .admin-item-info .date { font-size: 0.7rem; color: var(--text-muted); }
+        .admin-item-btns { display: flex; gap: 5px; }
+
+        #toast {
+            position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(90px);
+            background: var(--navy-dark); color: #fff; padding: 11px 20px; border-radius: var(--radius-pill);
+            font-size: 0.86rem; font-weight: 600; z-index: 3000; opacity: 0; transition: all 0.3s ease;
+            white-space: nowrap; max-width: 92vw; overflow: hidden; text-overflow: ellipsis;
+        }
+        #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+        #toast.success { background: #059669; }
+        #toast.error { background: var(--red-danger); }
+
+        #btn-top {
+            position: fixed; right: 16px; bottom: 22px; width: 44px; height: 44px; border-radius: 50%;
+            background: linear-gradient(135deg, var(--blue-primary), var(--navy-mid)); color: #fff; border: none;
+            font-size: 1.2rem; font-weight: 700; cursor: pointer; z-index: 900; opacity: 0; visibility: hidden;
+        }
+        #btn-top.show { opacity: 1; visibility: visible; }
+
+        footer { background: var(--navy-dark); color: #e2e8f0; text-align: center; padding: 26px 16px; margin-top: auto; border-top: 3px solid var(--blue-primary); }
+        footer .footer-brand { font-size: 1.05rem; font-weight: 800; color: #fff; margin-bottom: 4px; }
+        footer .footer-tagline { font-size: 0.78rem; color: #93c5fd; letter-spacing: 1.4px; font-weight: 600; margin-bottom: 10px; }
+        footer .footer-copy { font-size: 0.75rem; color: #94a3b8; }
+    </style>
+</head>
+<body>
+    <div id="page-loader">
+        <div class="spinner"></div>
+        <div class="loader-text">MEMUAT STORAN GARZZ STORE...</div>
+    </div>
+
+    <header>
+        <div class="header-inner">
+            <div class="brand-badge">GARZZ STORE</div>
+            <h1>STORAN RESULT GARZZ STORE</h1>
+            <p class="subtitle">BUKTI TRANSAKSI DAN TESTIMONI BUYER</p>
+        </div>
+    </header>
+
+    <div class="toolbar-wrapper">
+        <div class="toolbar">
+            <div class="sort-group">
+                <button type="button" id="btn-terbaru" class="btn btn-sort active" onclick="setSort('newest')">&#9660; TERBARU</button>
+                <button type="button" id="btn-terlama" class="btn btn-sort" onclick="setSort('oldest')">&#9650; TERLAMA</button>
+            </div>
+            <div class="admin-actions-group">
+                <button type="button" class="btn btn-admin" id="btn-admin-main" onclick="handleAdminButtonClick()">&#128274; ADMIN</button>
+                <button type="button" class="btn btn-logout" onclick="logoutAdmin()">Keluar</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="stats-bar">
+        <span id="sort-label">Urutan: Terbaru</span>
+        <div class="stats-right">
+            <span class="admin-badge">MODE ADMIN AKTIF</span>
+            <span class="stats-count" id="total-count">0 Storan</span>
+        </div>
+    </div>
+
+    <main>
+        <div id="gallery-container" class="gallery-grid"></div>
+        <div id="empty-state" class="empty-state" style="display: none;">
+            <span class="empty-icon">&#128247;</span>
+            <h3>Belum Ada Storan Result</h3>
+            <p>Galeri masih kosong. Hanya admin yang dapat mengunggah atau mengganti foto bukti transaksi.</p>
+            <button type="button" class="btn btn-admin" onclick="handleAdminButtonClick()">&#128274; Login Admin</button>
+        </div>
+    </main>
+
+    <footer>
+        <div class="footer-brand">GARZZ STORE</div>
+        <div class="footer-tagline">YOUR TRUST, OUR PRIORITY</div>
+        <div class="footer-copy">&copy; 2026 GARZZ STORE</div>
+    </footer>
+
+    <button type="button" id="btn-top" title="Kembali ke atas" onclick="window.scrollTo({top: 0, behavior: 'smooth'})">&#8679;</button>
+
+    <div id="lightbox" class="lightbox" role="dialog" aria-modal="true">
+        <div class="lb-topbar">
+            <span class="lb-counter" id="lb-counter">1 / 1</span>
+            <div class="lb-controls">
+                <button type="button" class="lb-btn" onclick="zoomImage(-0.25)">&#8722;</button>
+                <button type="button" class="lb-btn" onclick="resetZoom()">1:1</button>
+                <button type="button" class="lb-btn" onclick="zoomImage(0.25)">&#43;</button>
+                <button type="button" class="lb-btn lb-btn-close" onclick="closeLightbox()">&#10005;</button>
+            </div>
+        </div>
+        <button type="button" class="lb-nav lb-prev" onclick="navigateLightbox(-1)">&#10094;</button>
+        <div class="lb-stage" id="lb-stage"><img id="lb-img" src="" alt="Preview Storan"></div>
+        <button type="button" class="lb-nav lb-next" onclick="navigateLightbox(1)">&#10095;</button>
+        <div class="lb-caption"><h4 id="lb-title"></h4><span id="lb-date"></span></div>
+    </div>
+
+    <div id="login-modal" class="modal-backdrop" role="dialog" aria-modal="true">
+        <div class="modal-box" style="max-width: 390px;">
+            <div class="modal-header">
+                <h3>&#128274; Login Admin GARZZ STORE</h3>
+                <button type="button" class="modal-close" onclick="closeLoginModal()">&#10005;</button>
+            </div>
+            <div class="modal-body">
+                <form onsubmit="handleAdminLogin(event)">
+                    <div class="form-group">
+                        <label for="admin-pin-input">Masukkan PIN Admin</label>
+                        <input type="password" id="admin-pin-input" class="form-control" placeholder="PIN awal: 8092" required autocomplete="off">
+                    </div>
+                    <p style="font-size:0.75rem;color:#64748b;margin-top:6px;">PIN awal bawaan: <strong>8092</strong>. Bisa diubah di Panel Admin.</p>
+                    <div style="display:flex;gap:8px;margin-top:14px;">
+                        <button type="button" class="btn btn-secondary" style="flex:1;" onclick="closeLoginModal()">Batal</button>
+                        <button type="submit" class="btn btn-primary" style="flex:1.5;">Masuk Admin</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div id="admin-modal" class="modal-backdrop" role="dialog" aria-modal="true">
+        <div class="modal-box">
+            <div class="modal-header">
+                <h3>&#9881; Panel Admin GARZZ STORE</h3>
+                <button type="button" class="modal-close" onclick="closeAdminModal()">&#10005;</button>
+            </div>
+            <div class="modal-body">
+                <form id="upload-form" onsubmit="handleUpload(event)">
+                    <div class="form-group">
+                        <label for="input-title">Judul Storan</label>
+                        <input type="text" id="input-title" class="form-control" placeholder="Contoh: Done Akun FF Sultan #01" required maxlength="100">
+                    </div>
+                    <div class="form-group" style="margin-top: 10px;">
+                        <label>Pilih Gambar dari Galeri HP</label>
+                        <label class="file-upload-label" for="input-file">
+                            <span style="font-size: 1.6rem;">&#128444;</span>
+                            <span id="file-label-text">Tap untuk pilih gambar</span>
+                            <input type="file" id="input-file" accept="image/*" required onchange="handleFilePreview(event)">
+                        </label>
+                    </div>
+                    <div class="preview-box" id="preview-box" style="margin-top: 10px;">
+                        <img id="preview-img" src="" alt="Preview Upload">
+                        <div class="preview-note" id="preview-info">Preview siap disimpan</div>
+                    </div>
+                    <button type="submit" id="btn-save-upload" class="btn btn-primary" style="margin-top: 12px;">&#128190; Simpan Storan</button>
+                </form>
+
+                <!-- Ubah PIN Admin (dengan konfirmasi + cadangan window.name) -->
+                <details class="security-card" open>
+                    <summary>&#128737; Ubah PIN Admin</summary>
+                    <form onsubmit="handleChangePin(event)" style="margin-top:10px;">
+                        <div class="form-group">
+                            <label for="new-pin-input">PIN Baru (minimal 4 karakter)</label>
+                            <input type="password" id="new-pin-input" class="form-control" minlength="4" maxlength="20" required placeholder="Contoh: 558899">
+                        </div>
+                        <div class="form-group" style="margin-top:8px;">
+                            <label for="confirm-pin-input">Ulangi PIN Baru</label>
+                            <input type="password" id="confirm-pin-input" class="form-control" minlength="4" maxlength="20" required placeholder="Ketik ulang PIN baru">
+                        </div>
+                        <div style="display:flex;gap:8px;margin-top:10px;">
+                            <button type="submit" class="btn btn-primary" style="flex:1.6;">Simpan PIN Baru</button>
+                            <button type="button" class="btn btn-secondary" style="flex:1;" onclick="resetPinToDefault()">Reset 8092</button>
+                        </div>
+                        <div class="pin-status-text" id="pin-status-text">Status penyimpanan PIN: memeriksa...</div>
+                    </form>
+                </details>
+
+                <div class="admin-list-section">
+                    <div class="admin-list-title" id="admin-list-title">Kelola Storan Tersimpan (0)</div>
+                    <div id="admin-list-container"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="edit-modal" class="modal-backdrop" role="dialog" aria-modal="true">
+        <div class="modal-box" style="max-width: 440px;">
+            <div class="modal-header">
+                <h3>&#9998; Edit Storan (Admin)</h3>
+                <button type="button" class="modal-close" onclick="closeEditModal()">&#10005;</button>
+            </div>
+            <div class="modal-body">
+                <form onsubmit="handleSaveEdit(event)">
+                    <input type="hidden" id="edit-id">
+                    <div class="form-group">
+                        <label for="edit-title-input">Judul Baru</label>
+                        <input type="text" id="edit-title-input" class="form-control" required maxlength="100">
+                    </div>
+                    <div class="form-group" style="margin-top: 10px;">
+                        <label>Ganti Foto (Opsional)</label>
+                        <label class="file-upload-label" for="edit-file-input" style="padding:14px;">
+                            <span id="edit-file-label-text">Tap untuk ganti foto dari galeri HP</span>
+                            <input type="file" id="edit-file-input" accept="image/*" onchange="handleEditFilePreview(event)">
+                        </label>
+                    </div>
+                    <div class="preview-box has-img" id="edit-preview-box" style="margin-top: 10px;">
+                        <img id="edit-preview-img" src="" alt="Preview Edit">
+                        <div class="preview-note" id="edit-preview-note">Foto saat ini</div>
+                    </div>
+                    <div style="display: flex; gap: 8px; margin-top: 14px;">
+                        <button type="button" class="btn btn-secondary" style="flex:1;" onclick="closeEditModal()">Batal</button>
+                        <button type="submit" class="btn btn-primary" style="flex:1.5;">Simpan Perubahan</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div id="toast"></div>
+
+    <script>
+        function hideLoader() {
+            const loader = document.getElementById('page-loader');
+            if (loader) loader.classList.add('hidden');
+        }
+        window.addEventListener('load', () => setTimeout(hideLoader, 200));
+        setTimeout(hideLoader, 2500);
+
+        /* =========================================================
+           AUTENTIKASI ADMIN (PIN bawaan 8092 + cadangan window.name)
+           ========================================================= */
+        const PIN_STORAGE_KEY = 'garzz_admin_pin_hash_v2';
+        const SESSION_KEY = 'garzz_admin_session_active_v2';
+        const DEFAULT_PIN = '8092';
+        let isAdminLoggedIn = false;
+
+        function simpleHash(str) {
+            let hash = 2166136261;
+            for (let i = 0; i < str.length; i++) {
+                hash ^= str.charCodeAt(i);
+                hash = Math.imul(hash, 16777619);
+            }
+            return (hash >>> 0).toString(16);
+        }
+
+        function readWindowNameMeta() {
+            try {
+                if (!window.name || !window.name.startsWith('GARZZ_META:')) return {};
+                return JSON.parse(window.name.slice('GARZZ_META:'.length)) || {};
+            } catch (_) {
+                return {};
+            }
+        }
+
+        function writeWindowNameMeta(patch) {
+            try {
+                const current = readWindowNameMeta();
+                window.name = 'GARZZ_META:' + JSON.stringify({ ...current, ...patch });
+            } catch (_) {}
+        }
+
+        function savePinHash(hash) {
+            let lsOk = false;
+            try {
+                localStorage.setItem(PIN_STORAGE_KEY, hash);
+                lsOk = localStorage.getItem(PIN_STORAGE_KEY) === hash;
+            } catch (_) {
+                lsOk = false;
+            }
+            writeWindowNameMeta({ pinHash: hash });
+            return lsOk;
+        }
+
+        function getPinHash() {
+            try {
+                const lsHash = localStorage.getItem(PIN_STORAGE_KEY);
+                if (lsHash) return lsHash;
+            } catch (_) {}
+            const meta = readWindowNameMeta();
+            return meta.pinHash || simpleHash(DEFAULT_PIN);
+        }
+
+        function updatePinStatusText() {
+            const el = document.getElementById('pin-status-text');
+            if (!el) return;
+            let lsAvailable = false;
+            try {
+                localStorage.setItem('__garzz_test__', '1');
+                lsAvailable = localStorage.getItem('__garzz_test__') === '1';
+                localStorage.removeItem('__garzz_test__');
+            } catch (_) {}
+            el.textContent = lsAvailable
+                ? 'Penyimpanan: localStorage + cadangan sesi aktif.'
+                : 'Penyimpanan: mode terbatas (menggunakan cadangan sesi).';
+        }
+
+        function ensurePinInitialized() {
+            const current = getPinHash();
+            savePinHash(current);
+        }
+
+        function applyAdminUIState() {
+            document.body.classList.toggle('admin-logged-in', isAdminLoggedIn);
+            const btnAdmin = document.getElementById('btn-admin-main');
+            btnAdmin.innerHTML = isAdminLoggedIn ? '&#9881; PANEL ADMIN' : '&#128274; ADMIN';
+        }
+
+        function handleAdminButtonClick() {
+            if (!isAdminLoggedIn) { openLoginModal(); return; }
+            openAdminModal();
+        }
+
+        function openLoginModal() {
+            document.getElementById('admin-pin-input').value = '';
+            document.getElementById('login-modal').classList.add('active');
+            document.body.style.overflow = 'hidden';
+            setTimeout(() => document.getElementById('admin-pin-input').focus(), 100);
+        }
+
+        function closeLoginModal() {
+            document.getElementById('login-modal').classList.remove('active');
+            document.body.style.overflow = '';
+        }
+
+        function handleAdminLogin(event) {
+            event.preventDefault();
+            ensurePinInitialized();
+            const pin = document.getElementById('admin-pin-input').value.trim();
+            if (simpleHash(pin) !== getPinHash()) {
+                showToast('PIN Admin salah! (Awal: 8092)', 'error');
+                return;
+            }
+            isAdminLoggedIn = true;
+            try { sessionStorage.setItem(SESSION_KEY, '1'); } catch (_) {}
+            writeWindowNameMeta({ loggedIn: true });
+            applyAdminUIState();
+            closeLoginModal();
+            openAdminModal();
+            updatePinStatusText();
+            showToast('Mode Admin aktif.', 'success');
+        }
+
+        function logoutAdmin() {
+            isAdminLoggedIn = false;
+            try { sessionStorage.removeItem(SESSION_KEY); } catch (_) {}
+            writeWindowNameMeta({ loggedIn: false });
+            applyAdminUIState();
+            closeAdminModal();
+            closeEditModal();
+            showToast('Keluar dari mode Admin.', 'normal');
+        }
+
+        function handleChangePin(event) {
+            event.preventDefault();
+            if (!requireAdmin()) return;
+
+            const newPin = document.getElementById('new-pin-input').value.trim();
+            const confirmPin = document.getElementById('confirm-pin-input').value.trim();
+
+            if (newPin.length < 4) {
+                showToast('PIN minimal 4 karakter.', 'error');
+                return;
+            }
+            if (newPin !== confirmPin) {
+                showToast('Konfirmasi PIN tidak sama!', 'error');
+                return;
+            }
+
+            const newHash = simpleHash(newPin);
+            const lsOk = savePinHash(newHash);
+
+            if (getPinHash() !== newHash) {
+                showToast('Gagal menyimpan PIN baru.', 'error');
+                return;
+            }
+
+            document.getElementById('new-pin-input').value = '';
+            document.getElementById('confirm-pin-input').value = '';
+            updatePinStatusText();
+            showToast(lsOk ? 'PIN Admin berhasil diubah!' : 'PIN diubah (mode cadangan sesi).', 'success');
+        }
+
+        function resetPinToDefault() {
+            if (!requireAdmin()) return;
+            const ok = confirm(`Reset PIN Admin kembali ke ${DEFAULT_PIN}?`);
+            if (!ok) return;
+            savePinHash(simpleHash(DEFAULT_PIN));
+            document.getElementById('new-pin-input').value = '';
+            document.getElementById('confirm-pin-input').value = '';
+            updatePinStatusText();
+            showToast(`PIN direset ke ${DEFAULT_PIN}.`, 'success');
+        }
+
+        function requireAdmin() {
+            if (!isAdminLoggedIn) {
+                showToast('Akses ditolak: khusus Admin.', 'error');
+                openLoginModal();
+                return false;
+            }
+            return true;
+        }
+
+        /* =========================================================
+           STORAGE (IndexedDB + fallback localStorage)
+           ========================================================= */
+        const DB_NAME = 'GarzzStoreStoranDB';
+        const DB_VERSION = 1;
+        const STORE_NAME = 'storan';
+        const LS_FALLBACK_KEY = 'garzz_storan_fallback_v1';
+        let db = null;
+        let useLocalStorageFallback = false;
+
+        let allItems = [];
+        let sortedItems = [];
+        let currentSort = 'newest';
+        let currentLightboxIndex = 0;
+        let currentZoom = 1;
+        let pendingImageDataUrl = '';
+        let editPendingImageDataUrl = '';
+        let scrollObserver = null;
+
+        function readFallbackItems() {
+            try {
+                const raw = localStorage.getItem(LS_FALLBACK_KEY);
+                const parsed = raw ? JSON.parse(raw) : [];
+                return Array.isArray(parsed) ? parsed : [];
+            } catch (_) { return []; }
+        }
+        function writeFallbackItems(items) { localStorage.setItem(LS_FALLBACK_KEY, JSON.stringify(items)); }
+
+        function openDatabase() {
+            return new Promise((resolve, reject) => {
+                if (!('indexedDB' in window)) { reject(new Error('IndexedDB tidak tersedia')); return; }
+                const request = indexedDB.open(DB_NAME, DB_VERSION);
+                const timer = setTimeout(() => reject(new Error('Timeout IndexedDB')), 1800);
+                request.onupgradeneeded = (e) => {
+                    const database = e.target.result;
+                    if (!database.objectStoreNames.contains(STORE_NAME)) database.createObjectStore(STORE_NAME, { keyPath: 'id' });
+                };
+                request.onsuccess = (e) => { clearTimeout(timer); db = e.target.result; resolve(db); };
+                request.onerror = (e) => { clearTimeout(timer); reject(e.target.error || new Error('Gagal buka IndexedDB')); };
+                request.onblocked = () => { clearTimeout(timer); reject(new Error('IndexedDB terblokir')); };
+            });
+        }
+
+        function dbGetAll() {
+            if (useLocalStorageFallback || !db) return Promise.resolve(readFallbackItems());
+            return new Promise((resolve, reject) => {
+                const tx = db.transaction(STORE_NAME, 'readonly');
+                const req = tx.objectStore(STORE_NAME).getAll();
+                req.onsuccess = () => resolve(req.result || []);
+                req.onerror = () => reject(req.error);
+            });
+        }
+        function dbPut(item) {
+            if (useLocalStorageFallback || !db) {
+                const items = readFallbackItems().filter(x => x.id !== item.id);
+                items.push(item); writeFallbackItems(items); return Promise.resolve(item.id);
+            }
+            return new Promise((resolve, reject) => {
+                const tx = db.transaction(STORE_NAME, 'readwrite');
+                const req = tx.objectStore(STORE_NAME).put(item);
+                req.onsuccess = () => resolve(req.result);
+                req.onerror = () => reject(req.error);
+            });
+        }
+        function dbDelete(id) {
+            if (useLocalStorageFallback || !db) {
+                const items = readFallbackItems().filter(x => x.id !== id);
+                writeFallbackItems(items); return Promise.resolve();
+            }
+            return new Promise((resolve, reject) => {
+                const tx = db.transaction(STORE_NAME, 'readwrite');
+                const req = tx.objectStore(STORE_NAME).delete(id);
+                req.onsuccess = () => resolve();
+                req.onerror = () => reject(req.error);
+            });
+        }
+
+        document.addEventListener('DOMContentLoaded', async () => {
+            ensurePinInitialized();
+            try {
+                isAdminLoggedIn = sessionStorage.getItem(SESSION_KEY) === '1' || Boolean(readWindowNameMeta().loggedIn);
+            } catch (_) { isAdminLoggedIn = false; }
+            applyAdminUIState();
+            updatePinStatusText();
+            setupScrollObserver();
+            setupBackToTop();
+            setupKeyboardShortcuts();
+
+            try {
+                await openDatabase();
+                allItems = await dbGetAll();
+            } catch (_) {
+                useLocalStorageFallback = true;
+                allItems = readFallbackItems();
+            }
+            renderGallery();
+            hideLoader();
+        });
+
+        function formatTanggal(ts) {
+            const d = new Date(ts);
+            return d.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }) + ' • ' +
+                   d.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+        }
+
+        let toastTimer = null;
+        function showToast(msg, type = 'normal') {
+            const el = document.getElementById('toast');
+            el.textContent = msg;
+            el.className = 'show' + (type === 'success' ? ' success' : type === 'error' ? ' error' : '');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => el.classList.remove('show'), 2800);
+        }
+
+        function setSort(mode) {
+            currentSort = mode;
+            document.getElementById('btn-terbaru').classList.toggle('active', mode === 'newest');
+            document.getElementById('btn-terlama').classList.toggle('active', mode === 'oldest');
+            document.getElementById('sort-label').textContent = mode === 'newest' ? 'Urutan: Terbaru' : 'Urutan: Terlama';
+            renderGallery();
+        }
+
+        function escapeHTML(str) {
+            const div = document.createElement('div');
+            div.textContent = str;
+            return div.innerHTML;
+        }
+
+        function renderGallery() {
+            const container = document.getElementById('gallery-container');
+            const emptyState = document.getElementById('empty-state');
+            document.getElementById('total-count').textContent = allItems.length + ' Storan';
+            sortedItems = [...allItems].sort((a, b) => currentSort === 'newest' ? b.createdAt - a.createdAt : a.createdAt - b.createdAt);
+            container.innerHTML = '';
+
+            if (sortedItems.length === 0) {
+                emptyState.style.display = 'block';
+                renderAdminList();
+                return;
+            }
+            emptyState.style.display = 'none';
+
+            sortedItems.forEach((item, index) => {
+                const card = document.createElement('article');
+                card.className = 'storan-card';
+                card.innerHTML = `
+                    <div class="card-img-wrap" onclick="openLightbox(${index})">
+                        <img src="${item.image}" alt="${escapeHTML(item.title)}" loading="lazy">
+                        <span class="zoom-hint">Zoom</span>
+                    </div>
+                    <div class="card-body">
+                        <h2 class="card-title">${escapeHTML(item.title)}</h2>
+                        <div class="card-date">&#128197; ${formatTanggal(item.createdAt)}</div>
+                        <div class="card-admin-actions">
+                            <button type="button" class="btn-mini btn-edit" onclick="openEditModal('${item.id}')">&#9998; Edit</button>
+                            <button type="button" class="btn-mini btn-delete" onclick="deleteStoran('${item.id}')">&#128465; Hapus</button>
+                        </div>
+                    </div>
+                `;
+                container.appendChild(card);
+                if (scrollObserver) scrollObserver.observe(card); else card.classList.add('visible');
+            });
+            renderAdminList();
+        }
+
+        function setupScrollObserver() {
+            if (!('IntersectionObserver' in window)) return;
+            scrollObserver = new IntersectionObserver((entries) => {
+                entries.forEach((entry) => {
+                    if (entry.isIntersecting) { entry.target.classList.add('visible'); scrollObserver.unobserve(entry.target); }
+                });
+            }, { threshold: 0.05 });
+        }
+
+        function setupBackToTop() {
+            const btnTop = document.getElementById('btn-top');
+            window.addEventListener('scroll', () => btnTop.classList.toggle('show', window.scrollY > 280), { passive: true });
+        }
+
+        function openLightbox(index) {
+            if (!sortedItems.length) return;
+            currentLightboxIndex = index; resetZoom(); updateLightboxContent();
+            document.getElementById('lightbox').classList.add('active'); document.body.style.overflow = 'hidden';
+        }
+        function closeLightbox() { document.getElementById('lightbox').classList.remove('active'); document.body.style.overflow = ''; resetZoom(); }
+        function updateLightboxContent() {
+            const item = sortedItems[currentLightboxIndex];
+            if (!item) return;
+            document.getElementById('lb-img').src = item.image;
+            document.getElementById('lb-title').textContent = item.title;
+            document.getElementById('lb-date').textContent = formatTanggal(item.createdAt);
+            document.getElementById('lb-counter').textContent = (currentLightboxIndex + 1) + ' / ' + sortedItems.length;
+        }
+        function navigateLightbox(step) {
+            if (sortedItems.length <= 1) return;
+            currentLightboxIndex = (currentLightboxIndex + step + sortedItems.length) % sortedItems.length;
+            resetZoom(); updateLightboxContent();
+        }
+        function zoomImage(delta) { currentZoom = Math.min(3.5, Math.max(0.75, +(currentZoom + delta).toFixed(2))); document.getElementById('lb-img').style.transform = `scale(${currentZoom})`; }
+        function resetZoom() { currentZoom = 1; const img = document.getElementById('lb-img'); if (img) img.style.transform = 'scale(1)'; }
+        document.getElementById('lb-stage').addEventListener('click', (e) => { if (e.target.id === 'lb-stage') closeLightbox(); });
+
+        function setupKeyboardShortcuts() {
+            document.addEventListener('keydown', (e) => {
+                if (!document.getElementById('lightbox').classList.contains('active')) return;
+                if (e.key === 'Escape') closeLightbox();
+                if (e.key === 'ArrowRight') navigateLightbox(1);
+                if (e.key === 'ArrowLeft') navigateLightbox(-1);
+                if (e.key === '+' || e.key === '=') zoomImage(0.25);
+                if (e.key === '-') zoomImage(-0.25);
+            });
+        }
+
+        function openAdminModal() {
+            if (!requireAdmin()) return;
+            updatePinStatusText();
+            document.getElementById('admin-modal').classList.add('active');
+            document.body.style.overflow = 'hidden';
+            renderAdminList();
+        }
+        function closeAdminModal() { document.getElementById('admin-modal').classList.remove('active'); document.body.style.overflow = ''; }
+
+        document.getElementById('login-modal').addEventListener('click', (e) => { if (e.target.id === 'login-modal') closeLoginModal(); });
+        document.getElementById('admin-modal').addEventListener('click', (e) => { if (e.target.id === 'admin-modal') closeAdminModal(); });
+        document.getElementById('edit-modal').addEventListener('click', (e) => { if (e.target.id === 'edit-modal') closeEditModal(); });
+
+        function handleFilePreview(event) {
+            if (!requireAdmin()) return;
+            const file = event.target.files[0];
+            if (!file || !file.type.startsWith('image/')) { showToast('Pilih file gambar yang valid!', 'error'); return; }
+            document.getElementById('file-label-text').textContent = file.name;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                pendingImageDataUrl = e.target.result;
+                document.getElementById('preview-img').src = pendingImageDataUrl;
+                document.getElementById('preview-info').textContent = `${file.name} (${(file.size / 1024).toFixed(0)} KB)`;
+                document.getElementById('preview-box').classList.add('has-img');
+            };
+            reader.readAsDataURL(file);
+        }
+
+        async function handleUpload(event) {
+            event.preventDefault();
+            if (!requireAdmin()) return;
+            const title = document.getElementById('input-title').value.trim();
+            if (!title || !pendingImageDataUrl) { showToast('Judul dan gambar wajib diisi!', 'error'); return; }
+            const saveBtn = document.getElementById('btn-save-upload');
+            saveBtn.disabled = true; saveBtn.textContent = 'Menyimpan...';
+            const newItem = { id: 'storan_' + Date.now() + '_' + Math.floor(Math.random() * 1000), title, image: pendingImageDataUrl, createdAt: Date.now() };
+            try {
+                await dbPut(newItem);
+                allItems.push(newItem);
+                document.getElementById('upload-form').reset();
+                document.getElementById('preview-box').classList.remove('has-img');
+                document.getElementById('file-label-text').textContent = 'Tap untuk pilih gambar';
+                pendingImageDataUrl = '';
+                renderGallery();
+                showToast('Storan berhasil diupload!', 'success');
+            } catch (_) {
+                showToast('Gagal menyimpan gambar.', 'error');
+            } finally {
+                saveBtn.disabled = false; saveBtn.innerHTML = '&#128190; Simpan Storan';
+            }
+        }
+
+        function renderAdminList() {
+            if (!isAdminLoggedIn) return;
+            const container = document.getElementById('admin-list-container');
+            document.getElementById('admin-list-title').textContent = `Kelola Storan Tersimpan (${allItems.length})`;
+            if (!allItems.length) { container.innerHTML = '<div style="font-size:0.82rem;color:#64748b;text-align:center;padding:12px;">Belum ada data tersimpan.</div>'; return; }
+            const list = [...allItems].sort((a, b) => b.createdAt - a.createdAt);
+            container.innerHTML = list.map(item => `
+                <div class="admin-item-row">
+                    <img class="admin-item-thumb" src="${item.image}" alt="">
+                    <div class="admin-item-info"><div class="name">${escapeHTML(item.title)}</div><div class="date">${formatTanggal(item.createdAt)}</div></div>
+                    <div class="admin-item-btns">
+                        <button type="button" class="btn-mini btn-edit" onclick="openEditModal('${item.id}')">Edit</button>
+                        <button type="button" class="btn-mini btn-delete" onclick="deleteStoran('${item.id}')">Hapus</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function openEditModal(id) {
+            if (!requireAdmin()) return;
+            const item = allItems.find(x => x.id === id);
+            if (!item) return;
+            editPendingImageDataUrl = '';
+            document.getElementById('edit-id').value = item.id;
+            document.getElementById('edit-title-input').value = item.title;
+            document.getElementById('edit-file-input').value = '';
+            document.getElementById('edit-file-label-text').textContent = 'Tap untuk ganti foto dari galeri HP';
+            document.getElementById('edit-preview-img').src = item.image;
+            document.getElementById('edit-preview-note').textContent = 'Foto saat ini (tidak berubah jika tidak dipilih)';
+            document.getElementById('edit-modal').classList.add('active');
+        }
+        function closeEditModal() { document.getElementById('edit-modal').classList.remove('active'); editPendingImageDataUrl = ''; }
+
+        function handleEditFilePreview(event) {
+            if (!requireAdmin()) return;
+            const file = event.target.files[0];
+            if (!file || !file.type.startsWith('image/')) { showToast('Pilih file gambar yang valid!', 'error'); return; }
+            document.getElementById('edit-file-label-text').textContent = file.name;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                editPendingImageDataUrl = e.target.result;
+                document.getElementById('edit-preview-img').src = editPendingImageDataUrl;
+                document.getElementById('edit-preview-note').textContent = `Foto baru siap diganti: ${file.name}`;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        async function handleSaveEdit(event) {
+            event.preventDefault();
+            if (!requireAdmin()) return;
+            const id = document.getElementById('edit-id').value;
+            const newTitle = document.getElementById('edit-title-input').value.trim();
+            const item = allItems.find(x => x.id === id);
+            if (!item || !newTitle) return;
+            item.title = newTitle;
+            if (editPendingImageDataUrl) item.image = editPendingImageDataUrl;
+            try {
+                await dbPut(item); renderGallery(); closeEditModal();
+                showToast(editPendingImageDataUrl ? 'Judul dan foto berhasil diganti!' : 'Judul berhasil diperbarui!', 'success');
+            } catch (_) { showToast('Gagal menyimpan perubahan.', 'error'); }
+        }
+
+        async function deleteStoran(id) {
+            if (!requireAdmin()) return;
+            const item = allItems.find(x => x.id === id);
+            if (!item || !confirm(`Yakin ingin menghapus storan "${item.title}"?`)) return;
+            try {
+                await dbDelete(id);
+                allItems = allItems.filter(x => x.id !== id);
+                renderGallery();
+                showToast('Storan berhasil dihapus.', 'normal');
+            } catch (_) { showToast('Gagal menghapus storan.', 'error'); }
+        }
+    </script>
+</body>
+</html>
